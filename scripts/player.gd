@@ -3,6 +3,7 @@ class_name SignalPlayer
 
 signal health_changed(value: int)
 signal ammo_changed(value: int, reserve: int)
+signal pause_requested
 
 const SPEED := 4.5
 const SPRINT_SPEED := 7.0
@@ -45,7 +46,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("reload"):
 		reload_weapon()
 	elif event.is_action_pressed("ui_cancel"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		pause_requested.emit()
 func _physics_process(delta: float) -> void:
 	fire_cooldown = maxf(0.0, fire_cooldown - delta)
 	if not is_on_floor():
