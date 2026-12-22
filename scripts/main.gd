@@ -58,19 +58,9 @@ func _setup_world() -> void:
 	add_child(sun)
 
 func _build_city() -> void:
-	# Visible ground: the previous version only had an invisible collider.
+	# Collision-only ground. The visible street is rendered with 3D text glyphs.
 	var ground := StaticBody3D.new()
-	ground.name = "Ground"
-	var ground_mesh := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(100, 100)
-	ground_mesh.mesh = plane
-	var ground_material := StandardMaterial3D.new()
-	ground_material.albedo_color = Color(0.025, 0.026, 0.03)
-	ground_material.roughness = 1.0
-	ground_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	ground_mesh.material_override = ground_material
-	ground.add_child(ground_mesh)
+	ground.name = "AsciiGround"
 	var ground_collision := CollisionShape3D.new()
 	var ground_shape := BoxShape3D.new()
 	ground_shape.size = Vector3(100, 1, 100)
@@ -79,27 +69,18 @@ func _build_city() -> void:
 	ground.add_child(ground_collision)
 	add_child(ground)
 
-	# Large, solid ruined buildings with ASCII glyphs layered onto their fronts.
-	for x in range(-18, 19, 6):
-		for z in range(-18, 19, 6):
-			if abs(x) < 4 and abs(z) < 4:
+	# Ruined city blocks: invisible collision volumes with character-built walls.
+	for x in range(-22, 23, 11):
+		for z in range(-22, 23, 11):
+			if abs(x) < 5 and abs(z) < 5:
 				continue
 			var building := StaticBody3D.new()
-			building.name = "RuinedBuilding"
+			building.name = "AsciiRuinedBuilding"
 			building.position = Vector3(x, 0, z)
-			var height := randf_range(3.0, 7.0)
-			var width := randf_range(3.2, 4.8)
-			var depth := randf_range(2.5, 4.0)
-			var mesh_instance := MeshInstance3D.new()
-			var box_mesh := BoxMesh.new()
-			box_mesh.size = Vector3(width, height, depth)
-			mesh_instance.mesh = box_mesh
-			mesh_instance.position.y = height * 0.5
-			var wall_material := StandardMaterial3D.new()
-			wall_material.albedo_color = Color(0.075, 0.078, 0.085)
-			wall_material.roughness = 1.0
-			mesh_instance.material_override = wall_material
-			building.add_child(mesh_instance)
+			var height := randf_range(4.0, 7.5)
+			var width := randf_range(3.8, 5.2)
+			var depth := randf_range(3.8, 5.2)
+
 			var collision := CollisionShape3D.new()
 			var collision_box := BoxShape3D.new()
 			collision_box.size = Vector3(width, height, depth)
@@ -108,56 +89,101 @@ func _build_city() -> void:
 			building.add_child(collision)
 			add_child(building)
 
-			# Ordinary 3D windows on the building facade.
-			var window_rows := maxi(1, int(height / 1.65))
-			var window_cols := maxi(1, int(width / 1.35))
-			for wy in range(window_rows):
-				for wx in range(window_cols):
-					if randf() < 0.22:
+			# Draw the two walls facing the central streets using actual 3D characters.
+			if abs(z) >= abs(x):
+				_add_ascii_building_face(building, width, height, depth, 0 if z > 0 else 1)
+				_add_ascii_building_face(building, width, height, depth, 2 if x > 0 else 3)
+			else:
+				_add_ascii_building_face(building, width, height, depth, 2 if x > 0 else 3)
+				_add_ascii_building_face(building, width, height, depth, 0 if z > 0 else 1)
+
+			# A broken ASCII roofline gives the buildings a readable silhouette.
+			var roof := Node3D.new()
+			roof.position.y = height + 0.02
+			roof.rotation.x = PI * 0.5
+			building.add_child(roof)
+			var roof_step := 0.30
+			for rz in range(maxi(1, int(depth / roof_step))):
+				for rx in range(maxi(1, int(width / roof_step))):
+					if randf() < 0.24:
 						continue
-					var window_mesh := MeshInstance3D.new()
-					var window_box := BoxMesh.new()
-					window_box.size = Vector3(0.58, 0.82, 0.07)
-					window_mesh.mesh = window_box
-					window_mesh.position = Vector3(-width * 0.5 + 0.75 + wx * 1.25, 0.9 + wy * 1.55, depth * 0.5 + 0.045)
-					var glass := StandardMaterial3D.new()
-					glass.albedo_color = Color(0.008, 0.012, 0.018) if randf() > 0.12 else Color(0.22, 0.19, 0.13)
-					glass.roughness = 0.28
-					window_mesh.material_override = glass
-					building.add_child(window_mesh)
+					var roof_glyphs := ["_", ".", "#", "/", "\\", "=", "^"]
+					var roof_glyph := roof_glyphs[randi_range(0, roof_glyphs.size() - 1)]
+					AsciiObject.add_glyph(
+						roof,
+						roof_glyph,
+						Vector3(-width * 0.5 + rx * roof_step, -depth * 0.5 + rz * roof_step, 0),
+						Color(0.28, 0.29, 0.31),
+						0.34
+					)
 
+	# Character-based pavement: cracks, ash and scattered debris are also 3D glyphs.
+	var ground_glyphs := [".", ".", ":", ";", "+", "_", "/", "\\", "%", "#"]
+	for i in range(1100):
+		var x := randf_range(-46.0, 46.0)
+		var z := randf_range(-46.0, 46.0)
+		var shade := randf_range(0.10, 0.36)
+		var pavement_glyph := AsciiObject.add_glyph(
+			self,
+			ground_glyphs[randi_range(0, ground_glyphs.size() - 1)],
+			Vector3(x, 0.018, z),
+			Color(shade, shade, shade * 1.04),
+			0.30
+		)
+		pavement_glyph.rotation.x = PI * 0.5
 
-	# Physical rubble and broken concrete replace all floating ASCII debris.
-	for i in range(170):
-		var rubble := MeshInstance3D.new()
-		var chunk := BoxMesh.new()
-		var sx := randf_range(0.12, 0.75)
-		var sy := randf_range(0.06, 0.28)
-		var sz := randf_range(0.12, 0.65)
-		chunk.size = Vector3(sx, sy, sz)
-		rubble.mesh = chunk
-		rubble.position = Vector3(randf_range(-42.0, 42.0), sy * 0.5, randf_range(-42.0, 42.0))
-		rubble.rotation.y = randf_range(0.0, TAU)
-		rubble.rotation.x = randf_range(-0.18, 0.18)
-		var stone := StandardMaterial3D.new()
-		var tone := randf_range(0.045, 0.13)
-		stone.albedo_color = Color(tone, tone, tone * 1.08)
-		stone.roughness = 1.0
-		rubble.material_override = stone
-		add_child(rubble)
+	# Bare trees and street-side silhouettes are composed from characters too.
+	for tree_pos in [
+		Vector3(-8, 0, -16), Vector3(8, 0, -19),
+		Vector3(-17, 0, -7), Vector3(18, 0, 8),
+		Vector3(-9, 0, 21), Vector3(12, 0, 24)
+	]:
+		AsciiObject.build_tree(self, tree_pos)
 
-	for i in range(18):
-		var barrier := MeshInstance3D.new()
-		var barrier_mesh := BoxMesh.new()
-		barrier_mesh.size = Vector3(randf_range(1.2, 2.8), randf_range(0.45, 0.9), 0.32)
-		barrier.mesh = barrier_mesh
-		barrier.position = Vector3(randf_range(-24.0, 24.0), 0.35, randf_range(-24.0, 24.0))
-		barrier.rotation.y = randf_range(0.0, TAU)
-		var concrete := StandardMaterial3D.new()
-		concrete.albedo_color = Color(0.11, 0.115, 0.12)
-		concrete.roughness = 1.0
-		barrier.material_override = concrete
-		add_child(barrier)
+func _add_ascii_building_face(parent: Node3D, width: float, height: float, depth: float, facing: int) -> void:
+	var face := Node3D.new()
+	var span := width
+	match facing:
+		0:
+			face.position = Vector3(0, 0, -depth * 0.5 - 0.025)
+			face.rotation.y = 0.0
+		1:
+			face.position = Vector3(0, 0, depth * 0.5 + 0.025)
+			face.rotation.y = PI
+		2:
+			span = depth
+			face.position = Vector3(-width * 0.5 - 0.025, 0, 0)
+			face.rotation.y = -PI * 0.5
+		3:
+			span = depth
+			face.position = Vector3(width * 0.5 + 0.025, 0, 0)
+			face.rotation.y = PI * 0.5
+	parent.add_child(face)
+
+	var cell := 0.22
+	var columns := maxi(1, int(span / cell))
+	var rows := maxi(1, int((height - 0.25) / cell))
+	var wall_glyphs := ["@", "#", "%", "8", "&", "W", "M", "N", "H", "X", "+", "=", "-", ":", ".", "|"]
+	for row in range(rows):
+		for col in range(columns):
+			if randf() < 0.045:
+				continue
+			var is_window_band := row % 9 == 3 or row % 9 == 4
+			var glyph: String
+			if is_window_band and col % 7 >= 2 and col % 7 <= 4:
+				glyph = " " if randf() < 0.62 else "|"
+			else:
+				glyph = wall_glyphs[randi_range(0, wall_glyphs.size() - 1)]
+			if glyph == " ":
+				continue
+			var shade := randf_range(0.26, 0.78)
+			AsciiObject.add_glyph(
+				face,
+				glyph,
+				Vector3(-span * 0.5 + col * cell, 0.28 + row * cell, 0),
+				Color(shade, shade, shade * 1.035),
+				0.38
+			)
 
 func _build_hud() -> void:
 	hud = CanvasLayer.new()
@@ -208,7 +234,7 @@ func _show_menu() -> void:
 	title.add_theme_color_override("font_color", Color(0.94, 0.95, 0.98))
 	column.add_child(title)
 	var subtitle := Label.new()
-	subtitle.text = "3D SURVIVAL HORROR"
+	subtitle.text = "3D ASCII SURVIVAL HORROR"
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.add_theme_font_size_override("font_size", 15)
 	subtitle.add_theme_color_override("font_color", Color(0.66, 0.68, 0.72))
