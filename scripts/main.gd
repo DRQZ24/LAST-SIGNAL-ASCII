@@ -81,10 +81,10 @@ func _build_city() -> void:
 			collision.position = Vector3(0, 1.1, 0)
 			body.add_child(collision)
 			building.add_child(body)
-	for i in range(220):
+	for i in range(900):
 		var x := randf_range(-42.0, 42.0)
 		var z := randf_range(-42.0, 42.0)
-		AsciiObject.add_glyph(self, [".", ",", ":", ";"][randi_range(0, 3)], Vector3(x, 0.015, z), Color(0.38, 0.39, 0.42), 0.16)
+		AsciiObject.add_glyph(self, ["@","%","#","8","&","+",":","."][randi_range(0, 7)], Vector3(x, 0.015, z), Color(0.28 + randf() * 0.55, 0.28 + randf() * 0.55, 0.30 + randf() * 0.55), 0.13)
 
 func _build_hud() -> void:
 	hud = CanvasLayer.new()
