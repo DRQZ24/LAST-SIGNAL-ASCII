@@ -107,22 +107,57 @@ func _build_city() -> void:
 			collision.shape = collision_box
 			building.add_child(collision)
 			add_child(building)
-			# Character texture on the side facing the street.
-			for row in range(int(height * 4.0)):
-				for col in range(int(width * 5.0)):
-					if randf() < 0.13:
-						continue
-					var glyphs := ["@", "#", "%", "8", "&", "W", "M", "X", "+", ":", "."]
-					var shade := randf_range(0.28, 0.78)
-					AsciiObject.add_glyph(building, glyphs[randi_range(0, glyphs.size() - 1)], Vector3(-width * 0.5 + col * 0.19, 0.3 + row * 0.19, depth * 0.5 + 0.012), Color(shade, shade, shade * 1.03), 0.19)
 
-	# Visible scattered ASCII debris across the street surface.
-	for i in range(650):
-		var x := randf_range(-44.0, 44.0)
-		var z := randf_range(-44.0, 44.0)
-		var glyphs := [".", ":", ";", "+", "%", "#", "x"]
-		var shade := randf_range(0.12, 0.38)
-		AsciiObject.add_glyph(self, glyphs[randi_range(0, glyphs.size() - 1)], Vector3(x, 0.025, z), Color(shade, shade, shade), 0.14)
+			# Ordinary 3D windows on the building facade.
+			var window_rows := maxi(1, int(height / 1.65))
+			var window_cols := maxi(1, int(width / 1.35))
+			for wy in range(window_rows):
+				for wx in range(window_cols):
+					if randf() < 0.22:
+						continue
+					var window_mesh := MeshInstance3D.new()
+					var window_box := BoxMesh.new()
+					window_box.size = Vector3(0.58, 0.82, 0.07)
+					window_mesh.mesh = window_box
+					window_mesh.position = Vector3(-width * 0.5 + 0.75 + wx * 1.25, 0.9 + wy * 1.55, depth * 0.5 + 0.045)
+					var glass := StandardMaterial3D.new()
+					glass.albedo_color = Color(0.008, 0.012, 0.018) if randf() > 0.12 else Color(0.22, 0.19, 0.13)
+					glass.roughness = 0.28
+					window_mesh.material_override = glass
+					building.add_child(window_mesh)
+
+
+	# Physical rubble and broken concrete replace all floating ASCII debris.
+	for i in range(170):
+		var rubble := MeshInstance3D.new()
+		var chunk := BoxMesh.new()
+		var sx := randf_range(0.12, 0.75)
+		var sy := randf_range(0.06, 0.28)
+		var sz := randf_range(0.12, 0.65)
+		chunk.size = Vector3(sx, sy, sz)
+		rubble.mesh = chunk
+		rubble.position = Vector3(randf_range(-42.0, 42.0), sy * 0.5, randf_range(-42.0, 42.0))
+		rubble.rotation.y = randf_range(0.0, TAU)
+		rubble.rotation.x = randf_range(-0.18, 0.18)
+		var stone := StandardMaterial3D.new()
+		var tone := randf_range(0.045, 0.13)
+		stone.albedo_color = Color(tone, tone, tone * 1.08)
+		stone.roughness = 1.0
+		rubble.material_override = stone
+		add_child(rubble)
+
+	for i in range(18):
+		var barrier := MeshInstance3D.new()
+		var barrier_mesh := BoxMesh.new()
+		barrier_mesh.size = Vector3(randf_range(1.2, 2.8), randf_range(0.45, 0.9), 0.32)
+		barrier.mesh = barrier_mesh
+		barrier.position = Vector3(randf_range(-24.0, 24.0), 0.35, randf_range(-24.0, 24.0))
+		barrier.rotation.y = randf_range(0.0, TAU)
+		var concrete := StandardMaterial3D.new()
+		concrete.albedo_color = Color(0.11, 0.115, 0.12)
+		concrete.roughness = 1.0
+		barrier.material_override = concrete
+		add_child(barrier)
 
 func _build_hud() -> void:
 	hud = CanvasLayer.new()
@@ -173,7 +208,7 @@ func _show_menu() -> void:
 	title.add_theme_color_override("font_color", Color(0.94, 0.95, 0.98))
 	column.add_child(title)
 	var subtitle := Label.new()
-	subtitle.text = "3D ASCII SURVIVAL HORROR"
+	subtitle.text = "3D SURVIVAL HORROR"
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.add_theme_font_size_override("font_size", 15)
 	subtitle.add_theme_color_override("font_color", Color(0.66, 0.68, 0.72))
