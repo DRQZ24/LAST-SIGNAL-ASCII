@@ -6,6 +6,8 @@ var menu_layer: CanvasLayer
 var health_label: Label
 var ammo_label: Label
 var message_label: Label
+var pause_layer: CanvasLayer
+var paused := false
 var game_started := false
 var spawn_clock := 0.0
 
@@ -56,8 +58,19 @@ func _setup_world() -> void:
 	add_child(sun)
 
 func _build_city() -> void:
+	# Visible ground: the previous version only had an invisible collider.
 	var ground := StaticBody3D.new()
 	ground.name = "Ground"
+	var ground_mesh := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(100, 100)
+	ground_mesh.mesh = plane
+	var ground_material := StandardMaterial3D.new()
+	ground_material.albedo_color = Color(0.025, 0.026, 0.03)
+	ground_material.roughness = 1.0
+	ground_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	ground_mesh.material_override = ground_material
+	ground.add_child(ground_mesh)
 	var ground_collision := CollisionShape3D.new()
 	var ground_shape := BoxShape3D.new()
 	ground_shape.size = Vector3(100, 1, 100)
@@ -65,26 +78,51 @@ func _build_city() -> void:
 	ground_collision.position.y = -0.5
 	ground.add_child(ground_collision)
 	add_child(ground)
+
+	# Large, solid ruined buildings with ASCII glyphs layered onto their fronts.
 	for x in range(-18, 19, 6):
 		for z in range(-18, 19, 6):
 			if abs(x) < 4 and abs(z) < 4:
 				continue
-			var building := Node3D.new()
+			var building := StaticBody3D.new()
+			building.name = "RuinedBuilding"
 			building.position = Vector3(x, 0, z)
-			add_child(building)
-			AsciiObject.build_wall(building, Vector3(-0.9, 0.0, 0.0), 5, 6)
-			var body := StaticBody3D.new()
+			var height := randf_range(3.0, 7.0)
+			var width := randf_range(3.2, 4.8)
+			var depth := randf_range(2.5, 4.0)
+			var mesh_instance := MeshInstance3D.new()
+			var box_mesh := BoxMesh.new()
+			box_mesh.size = Vector3(width, height, depth)
+			mesh_instance.mesh = box_mesh
+			mesh_instance.position.y = height * 0.5
+			var wall_material := StandardMaterial3D.new()
+			wall_material.albedo_color = Color(0.075, 0.078, 0.085)
+			wall_material.roughness = 1.0
+			mesh_instance.material_override = wall_material
+			building.add_child(mesh_instance)
 			var collision := CollisionShape3D.new()
-			var box := BoxShape3D.new()
-			box.size = Vector3(2.0, 2.5, 0.5)
-			collision.shape = box
-			collision.position = Vector3(0, 1.1, 0)
-			body.add_child(collision)
-			building.add_child(body)
-	for i in range(900):
-		var x := randf_range(-42.0, 42.0)
-		var z := randf_range(-42.0, 42.0)
-		AsciiObject.add_glyph(self, ["@","%","#","8","&","+",":","."][randi_range(0, 7)], Vector3(x, 0.015, z), Color(0.28 + randf() * 0.55, 0.28 + randf() * 0.55, 0.30 + randf() * 0.55), 0.13)
+			var collision_box := BoxShape3D.new()
+			collision_box.size = Vector3(width, height, depth)
+			collision.position.y = height * 0.5
+			collision.shape = collision_box
+			building.add_child(collision)
+			add_child(building)
+			# Character texture on the side facing the street.
+			for row in range(int(height * 4.0)):
+				for col in range(int(width * 5.0)):
+					if randf() < 0.13:
+						continue
+					var glyphs := ["@", "#", "%", "8", "&", "W", "M", "X", "+", ":", "."]
+					var shade := randf_range(0.28, 0.78)
+					AsciiObject.add_glyph(building, glyphs[randi_range(0, glyphs.size() - 1)], Vector3(-width * 0.5 + col * 0.19, 0.3 + row * 0.19, depth * 0.5 + 0.012), Color(shade, shade, shade * 1.03), 0.19)
+
+	# Visible scattered ASCII debris across the street surface.
+	for i in range(650):
+		var x := randf_range(-44.0, 44.0)
+		var z := randf_range(-44.0, 44.0)
+		var glyphs := [".", ":", ";", "+", "%", "#", "x"]
+		var shade := randf_range(0.12, 0.38)
+		AsciiObject.add_glyph(self, glyphs[randi_range(0, glyphs.size() - 1)], Vector3(x, 0.025, z), Color(shade, shade, shade), 0.14)
 
 func _build_hud() -> void:
 	hud = CanvasLayer.new()
@@ -160,6 +198,7 @@ func _start_game() -> void:
 	player = SignalPlayer.new()
 	player.position = Vector3(0, 0.15, 0)
 	player.health_changed.connect(_on_health_changed)
+	player.pause_requested.connect(_toggle_pause)
 	player.ammo_changed.connect(_on_ammo_changed)
 	add_child(player)
 	for i in range(4):
@@ -188,3 +227,60 @@ func _on_health_changed(value: int) -> void:
 
 func _on_ammo_changed(value: int, reserve: int) -> void:
 	ammo_label.text = "AMMO  %02d / %02d" % [value, reserve]
+
+ 
+func _toggle_pause() -> void:
+	if not game_started:
+		return
+	if paused:
+		_resume_game()
+	else:
+		_open_pause_menu()
+
+func _open_pause_menu() -> void:
+	if paused:
+		return
+	paused = true
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	pause_layer = CanvasLayer.new()
+	pause_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	pause_layer.layer = 20
+	add_child(pause_layer)
+	var shade := ColorRect.new()
+	shade.color = Color(0.0, 0.0, 0.0, 0.86)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pause_layer.add_child(shade)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pause_layer.add_child(center)
+	var column := VBoxContainer.new()
+	column.custom_minimum_size = Vector2(380, 240)
+	column.add_theme_constant_override("separation", 14)
+	center.add_child(column)
+	var title := Label.new()
+	title.text = "PAUSED"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 42)
+	title.add_theme_color_override("font_color", Color(0.92, 0.94, 0.98))
+	column.add_child(title)
+	var resume_button := Button.new()
+	resume_button.text = "ПРОДОЛЖИТЬ"
+	resume_button.custom_minimum_size.y = 48
+	resume_button.pressed.connect(_resume_game)
+	column.add_child(resume_button)
+	var exit_button := Button.new()
+	exit_button.text = "ВЫЙТИ ИЗ ИГРЫ"
+	exit_button.custom_minimum_size.y = 44
+	exit_button.pressed.connect(func(): get_tree().quit())
+	column.add_child(exit_button)
+
+func _resume_game() -> void:
+	if not paused:
+		return
+	paused = false
+	get_tree().paused = false
+	if is_instance_valid(pause_layer):
+		pause_layer.queue_free()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
