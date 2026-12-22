@@ -41,12 +41,12 @@ func _setup_world() -> void:
 	var world := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.006, 0.018, 0.013)
+	env.background_color = Color(0.004, 0.004, 0.006)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.20, 0.42, 0.29)
+	env.ambient_light_color = Color(0.48, 0.49, 0.52)
 	env.ambient_light_energy = 0.55
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.025, 0.065, 0.045)
+	env.fog_light_color = Color(0.035, 0.036, 0.042)
 	env.fog_density = 0.012
 	world.environment = env
 	add_child(world)
@@ -84,7 +84,7 @@ func _build_city() -> void:
 	for i in range(220):
 		var x := randf_range(-42.0, 42.0)
 		var z := randf_range(-42.0, 42.0)
-		AsciiObject.add_glyph(self, [".", ",", ":", ";"][randi_range(0, 3)], Vector3(x, 0.015, z), Color(0.12, 0.34, 0.22), 0.16)
+		AsciiObject.add_glyph(self, [".", ",", ":", ";"][randi_range(0, 3)], Vector3(x, 0.015, z), Color(0.38, 0.39, 0.42), 0.16)
 
 func _build_hud() -> void:
 	hud = CanvasLayer.new()
@@ -93,19 +93,19 @@ func _build_hud() -> void:
 	top.text = "LAST SIGNAL  //  SECTOR 07"
 	top.position = Vector2(24, 20)
 	top.add_theme_font_size_override("font_size", 18)
-	top.add_theme_color_override("font_color", Color(0.38, 0.95, 0.64))
+	top.add_theme_color_override("font_color", Color(0.88, 0.90, 0.94))
 	hud.add_child(top)
 	health_label = Label.new()
 	health_label.text = "HEALTH  100"
 	health_label.position = Vector2(24, 650)
 	health_label.add_theme_font_size_override("font_size", 18)
-	health_label.add_theme_color_override("font_color", Color(0.42, 1.0, 0.68))
+	health_label.add_theme_color_override("font_color", Color(0.90, 0.92, 0.96))
 	hud.add_child(health_label)
 	ammo_label = Label.new()
 	ammo_label.text = "AMMO  12 / 60"
 	ammo_label.position = Vector2(24, 678)
 	ammo_label.add_theme_font_size_override("font_size", 16)
-	ammo_label.add_theme_color_override("font_color", Color(0.42, 1.0, 0.68))
+	ammo_label.add_theme_color_override("font_color", Color(0.90, 0.92, 0.96))
 	hud.add_child(ammo_label)
 	message_label = Label.new()
 	message_label.text = "SIGNAL LOST"
@@ -132,13 +132,13 @@ func _show_menu() -> void:
 	title.text = "LAST SIGNAL"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 48)
-	title.add_theme_color_override("font_color", Color(0.35, 1.0, 0.63))
+	title.add_theme_color_override("font_color", Color(0.94, 0.95, 0.98))
 	column.add_child(title)
 	var subtitle := Label.new()
 	subtitle.text = "3D ASCII SURVIVAL HORROR"
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.add_theme_font_size_override("font_size", 15)
-	subtitle.add_theme_color_override("font_color", Color(0.55, 0.72, 0.61))
+	subtitle.add_theme_color_override("font_color", Color(0.66, 0.68, 0.72))
 	column.add_child(subtitle)
 	var start_button := Button.new()
 	start_button.text = "НАЧАТЬ ИГРУ"
@@ -149,7 +149,7 @@ func _show_menu() -> void:
 	controls.text = "WASD — движение   |   МЫШЬ — обзор\nЛКМ — огонь   |   R — перезарядка   |   SHIFT — бег"
 	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	controls.add_theme_font_size_override("font_size", 12)
-	controls.add_theme_color_override("font_color", Color(0.45, 0.62, 0.52))
+	controls.add_theme_color_override("font_color", Color(0.58, 0.60, 0.64))
 	column.add_child(controls)
 
 func _start_game() -> void:
