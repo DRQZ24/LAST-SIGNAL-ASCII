@@ -34,23 +34,18 @@ func _ready() -> void:
 	_build_ascii_rifle()
 	ammo_changed.emit(ammo, reserve_ammo)
 
-func _input(event: InputEvent) -> void:
+func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		rotate_y(-event.relative.x * MOUSE_SENSITIVITY)
 		pitch = clampf(pitch - event.relative.y * MOUSE_SENSITIVITY, -1.45, 1.45)
 		camera.rotation.x = pitch
-	# Read the physical left mouse button directly; this also works if the
-	# project's InputMap action was missing or incorrectly configured.
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			shoot()
-	elif event.is_action_pressed("fire"):
-		shoot()
-	if event.is_action_pressed("reload"):
+	elif event.is_action_pressed("reload"):
 		reload_weapon()
-	if event.is_action_pressed("ui_cancel"):
+	elif event.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-
 func _physics_process(delta: float) -> void:
 	fire_cooldown = maxf(0.0, fire_cooldown - delta)
 	if not is_on_floor():
@@ -74,15 +69,22 @@ func shoot() -> void:
 	fire_cooldown = 0.22
 	ammo -= 1
 	ammo_changed.emit(ammo, reserve_ammo)
-	var from := camera.global_position
-	var to := from + (-camera.global_transform.basis.z * 80.0)
+	# Aim from the centre of the camera view.
+	var from: Vector3 = camera.global_transform.origin
+	var to: Vector3 = from - camera.global_transform.basis.z * 100.0
 	var query := PhysicsRayQueryParameters3D.create(from, to)
 	query.exclude = [get_rid()]
+	query.collision_mask = 0xFFFFFFFF
+	query.collide_with_bodies = true
+	query.collide_with_areas = true
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if not hit.is_empty():
-		var target: Object = hit.get("collider")
-		if target and target.has_method("take_damage"):
-			target.take_damage(34)
+		var node := hit.get("collider") as Node
+		while node != null:
+			if node.has_method("take_damage"):
+				node.take_damage(34)
+				break
+			node = node.get_parent()
 
 func reload_weapon() -> void:
 	if ammo == MAG_SIZE or reserve_ammo <= 0:
