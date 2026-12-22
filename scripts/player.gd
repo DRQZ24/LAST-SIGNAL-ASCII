@@ -34,12 +34,17 @@ func _ready() -> void:
 	_build_ascii_rifle()
 	ammo_changed.emit(ammo, reserve_ammo)
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		rotate_y(-event.relative.x * MOUSE_SENSITIVITY)
 		pitch = clampf(pitch - event.relative.y * MOUSE_SENSITIVITY, -1.45, 1.45)
 		camera.rotation.x = pitch
-	if event.is_action_pressed("fire"):
+	# Read the physical left mouse button directly; this also works if the
+	# project's InputMap action was missing or incorrectly configured.
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			shoot()
+	elif event.is_action_pressed("fire"):
 		shoot()
 	if event.is_action_pressed("reload"):
 		reload_weapon()
