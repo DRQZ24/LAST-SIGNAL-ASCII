@@ -42,10 +42,15 @@ func take_damage(amount: int) -> void:
 	if health <= 0:
 		queue_free()
 	else:
-		modulate = Color(1.0, 0.35, 0.3)
+		_set_glyph_color(Color(1.0, 0.35, 0.3))
 		await get_tree().create_timer(0.08).timeout
 		if is_instance_valid(self):
-			modulate = Color.WHITE
+			_set_glyph_color(Color(0.82, 0.16, 0.19))
+
+func _set_glyph_color(color: Color) -> void:
+	for child in get_children():
+		if child is Label3D:
+			child.modulate = color
 
 func _build_ascii_body() -> void:
 	var glyphs := ["Z", "X", "@", "/", "|", "\\"]
