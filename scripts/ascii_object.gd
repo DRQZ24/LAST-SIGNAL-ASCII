@@ -19,13 +19,13 @@ static func add_glyph(parent: Node3D, glyph: String, position: Vector3, color: C
 static func build_wall(parent: Node3D, origin: Vector3, width: int, height: int) -> void:
 	# Dense character field inspired by the reference image.
 	var chars := ["@", "#", "%", "8", "&", "W", "M", "N", "H", "X", "+", "=", "-", ":", ".", " "]
-	for y in range(height * 4):
-		for x in range(width * 5):
+	for y in range(height * 2):
+		for x in range(width * 3):
 			var noise := abs(hash(Vector2i(x * 17 + int(origin.x * 31.0), y * 23 + int(origin.y * 19.0)))) % 100
 			var glyph_index := 0 if noise < 8 else (randi_range(0, 5) if noise < 34 else (randi_range(5, 11) if noise < 72 else randi_range(11, 14)))
 			var brightness := 0.26 + float(noise) / 150.0
 			var glyph_color := Color(brightness, brightness, brightness * 1.04)
-			add_glyph(parent, chars[glyph_index], origin + Vector3(x * 0.082, y * 0.082, 0.0), glyph_color, 0.105)
+			add_glyph(parent, chars[glyph_index], origin + Vector3(x * 0.13, y * 0.13, 0.0), glyph_color, 0.14)
 
 static func build_tree(parent: Node3D, origin: Vector3) -> void:
 	for y in range(4):
