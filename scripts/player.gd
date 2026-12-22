@@ -78,6 +78,9 @@ func shoot() -> void:
 	query.collide_with_bodies = true
 	query.collide_with_areas = true
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	var impact_point: Vector3 = hit.get("position", to)
+	var muzzle: Vector3 = camera.global_transform.origin + camera.global_transform.basis.x * 0.22 - camera.global_transform.basis.y * 0.16 - camera.global_transform.basis.z * 0.58
+	_spawn_bullet_tracer(muzzle, impact_point)
 	if not hit.is_empty():
 		var node := hit.get("collider") as Node
 		while node != null:
@@ -85,6 +88,37 @@ func shoot() -> void:
 				node.take_damage(34)
 				break
 			node = node.get_parent()
+
+func _spawn_bullet_tracer(start: Vector3, finish: Vector3) -> void:
+	var tracer := Node3D.new()
+	tracer.name = "BulletTracer"
+	get_tree().current_scene.add_child(tracer)
+	tracer.global_position = start
+	tracer.look_at(finish, Vector3.UP)
+	var streak := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.018, 0.018, 0.34)
+	streak.mesh = box
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = Color(0.92, 0.96, 1.0)
+	material.emission_enabled = true
+	material.emission = Color(0.72, 0.86, 1.0)
+	material.emission_energy_multiplier = 3.5
+	streak.material_override = material
+	streak.position.z = -0.13
+	tracer.add_child(streak)
+	var glow := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.035
+	sphere.height = 0.07
+	glow.mesh = sphere
+	glow.material_override = material
+	tracer.add_child(glow)
+	var travel_time := clampf(start.distance_to(finish) / 95.0, 0.045, 0.22)
+	var tween := create_tween()
+	tween.tween_property(tracer, "global_position", finish, travel_time)
+	tween.tween_callback(tracer.queue_free)
 
 func reload_weapon() -> void:
 	if ammo == MAG_SIZE or reserve_ammo <= 0:
